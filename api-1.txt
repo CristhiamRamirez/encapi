@@ -1,0 +1,96 @@
+
+
+
+def encontrar_indices_objetivo_optimizado(objetivo, valores):
+    """
+    Encuentra una combinación (no vacía) de índices de 'valores' cuya suma sea igual a 'objetivo'.
+    Se optimiza probando primero los números "más altos" (según el signo del objetivo)
+    y se usa memoización para evitar estados repetidos.
+    
+    :param objetivo: Número objetivo.
+    :param valores: Lista de números (pueden ser enteros o flotantes, positivos o negativos).
+    :return: Lista de índices (en orden ascendente) si se encuentra solución, o None.
+    """
+    # Creamos una lista de parejas: (valor, índice original)
+    pairs = [(v, i) for i, v in enumerate(valores)]
+    
+    # Según el signo del objetivo, ordenamos:
+    # Si el objetivo es positivo, probamos primero los números grandes.
+    # Si es negativo, probamos primero los números pequeños (más negativos).
+    if objetivo >= 0:
+        sorted_pairs = sorted(pairs, key=lambda x: x[0], reverse=True)
+    else:
+        sorted_pairs = sorted(pairs, key=lambda x: x[0])
+    
+    memo = set()
+    
+    def backtrack(i, current_sum, subset):
+        # Verificamos si ya se alcanzó el objetivo con al menos un elemento.
+        if current_sum == objetivo and subset:
+            return subset
+        # Si ya no hay más elementos, terminamos.
+        if i >= len(sorted_pairs):
+            return None
+        # Usamos memoización para evitar repetir estados (posición y suma acumulada).
+        key = (i, current_sum)
+        if key in memo:
+            return None
+        
+        # Opción 1: incluir el elemento actual
+        value, orig_index = sorted_pairs[i]
+        sol = backtrack(i + 1, current_sum + value, subset + [orig_index])
+        if sol is not None:
+            return sol
+        
+        # Opción 2: no incluir el elemento actual
+        sol = backtrack(i + 1, current_sum, subset)
+        if sol is not None:
+            return sol
+        
+        memo.add(key)
+        return None
+
+    solution = backtrack(0, 0, [])
+    if solution is not None:
+        solution.sort()  # Opcional: ordenar los índices en orden ascendente.
+    return solution
+
+@app.route('/encontrar-indices', methods=['POST'])
+def encontrar_indices_endpoint():
+    """
+    Endpoint que espera recibir un JSON con la siguiente estructura:
+      {
+        "X": <valor objetivo>,
+        "Y": [lista de números]
+      }
+    Devuelve la solución (índices) como un JSON serializado en texto.
+    """
+    try:
+        data = request.get_json()
+        X = data.get('X')
+        Y = data.get('Y')
+        
+        # Convertir X a número (float en este caso)
+        try:
+            X = float(X)
+        except (ValueError, TypeError):
+            return Response(json.dumps({"error": "X debe ser un número"}), status=400, mimetype='application/json')
+        
+        # Validar Y
+        if not isinstance(Y, list):
+            return Response(json.dumps({"error": "Y debe ser una lista de números"}), status=400, mimetype='application/json')
+        try:
+            Y = [float(x) for x in Y]
+        except (ValueError, TypeError):
+            return Response(json.dumps({"error": "Todos los valores de Y deben ser numéricos"}), status=400, mimetype='application/json')
+        
+        resultado = encontrar_indices_objetivo_optimizado(X, Y)
+        if resultado is not None:
+            return Response(json.dumps({"indices": resultado}), status=200, mimetype='application/json')
+        else:
+            return Response(json.dumps({"mensaje": "No se encontró una combinación válida"}), status=404, mimetype='application/json')
+    
+    except Exception as e:
+        return Response(json.dumps({"error": str(e)}), status=500, mimetype='application/json')
+
+

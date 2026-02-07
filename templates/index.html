@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enviar Mensaje</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Enviar Mensaje a la API</h1>
+        <form id="mensajeForm" class="formulario">
+            <div class="campo">
+                <label for="destinos">Destinos</label>
+                <textarea id="destinos" name="destinos" rows="6" placeholder="Escribe los destinos (uno por línea)" required></textarea>
+            </div>
+
+            <div class="campo">
+                <label for="mensaje">Mensaje</label>
+                <textarea id="mensaje" name="mensaje" rows="6" placeholder="Escribe el mensaje" required></textarea>
+            </div>
+
+            <button type="submit" class="boton">Enviar</button>
+        </form>
+
+        <div id="respuesta" class="respuesta"></div>
+    </div>
+
+    <script>
+        document.getElementById("mensajeForm").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            let formData = new FormData(this);
+            let jsonData = {
+                destinos: formData.get("destinos").split("\n"),
+                mensaje: formData.get("mensaje")
+            };
+
+            fetch("/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(jsonData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById("respuesta").innerHTML = `
+                    <div class="respuesta-exito">
+                        <h3>Respuesta de la API:</h3>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    </div>
+                `;
+            })
+            .catch(error => {
+                document.getElementById("respuesta").innerHTML = `
+                    <div class="respuesta-error">
+                        <h3>Error:</h3>
+                        <p>${error}</p>
+                    </div>
+                `;
+            });
+        });
+    </script>
+</body>
+</html>

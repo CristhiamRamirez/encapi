@@ -1,0 +1,49 @@
+def encontrar_indices_objetivo(objetivo, valores):
+    """
+    Retorna una lista de índices de 'valores' cuya suma sea igual a 'objetivo'.
+    Si no existe ninguna combinación, retorna None.
+    """
+    dp = {0: []}  # Diccionario con sumas posibles y los índices que las forman
+    
+    for i, v in enumerate(valores):
+        nuevos = {}
+        for suma, indices in dp.items():
+            nueva_suma = suma + v
+            if nueva_suma == objetivo:
+                return indices + [i]
+            if nueva_suma not in dp and nueva_suma not in nuevos:
+                nuevos[nueva_suma] = indices + [i]
+        dp.update(nuevos)
+
+    return None
+
+@app.route('/encontrar_indices', methods=['POST'])
+def encontrar_indices():
+    """
+    Endpoint que recibe un JSON con:
+    {
+        "X": <valor objetivo>,
+        "Y": [lista de valores]
+    }
+    y devuelve los índices como un JSON serializado en formato de texto.
+    """
+    try:
+        data = request.get_json()
+        X = data.get('X')
+        Y = data.get('Y')
+
+        if not isinstance(X, (int, float)) or not isinstance(Y, list):
+            respuesta = {"error": "Formato incorrecto, X debe ser un número y Y una lista"}
+            return json.dumps(respuesta), 400, {'Content-Type': 'application/json'}
+
+        resultado = encontrar_indices_objetivo(X, Y)
+        if resultado is not None:
+            respuesta = {"indices": resultado}
+            return json.dumps(respuesta), 200, {'Content-Type': 'application/json'}
+        else:
+            respuesta = {"mensaje": "No se encontró una combinación válida"}
+            return json.dumps(respuesta), 404, {'Content-Type': 'application/json'}
+
+    except Exception as e:
+        respuesta = {"error": str(e)}
+        return json.dumps(respuesta), 500, {'Content-Type': 'application/json'}

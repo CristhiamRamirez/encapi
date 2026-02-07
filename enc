@@ -1,0 +1,22 @@
+from flask import Flask, request, jsonify
+import hashlib
+
+app = Flask(__name__)
+
+def hash_text(texto):
+    return hashlib.sha256(texto.encode()).hexdigest()
+
+@app.route('/hash', methods=['POST'])
+def api_hash():
+    # Recibir la lista de textos en formato JSON
+    datos = request.json
+    textos = datos.get('textos', [])
+    
+    # Encriptar cada texto de la lista usando SHA-256
+    textos_hasheados = [hash_text(texto) for texto in textos]
+    
+    # Devolver los textos hasheados en formato JSON
+    return jsonify({'textos_hasheados': textos_hasheados})
+
+if __name__ == '__main__':
+    app.run(debug=True)
